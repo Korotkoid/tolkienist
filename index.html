@@ -10,32 +10,25 @@ body {
   color:#d6d1b0;
   font-family: Verdana, monospace;
 }
-#game {
-  max-width:1000px;
-  margin:auto;
-  padding:10px;
-}
-#top {
+#game { max-width:1100px; margin:auto; padding:10px; }
+#top, #inv {
   border:1px solid #333;
   padding:10px;
   margin-bottom:10px;
+  background:#111;
 }
-#enemy {
-  display:flex;
-  align-items:center;
-  gap:20px;
-}
-.enemy-icon {
-  font-size:64px;
-}
+#enemy { display:flex; gap:20px; align-items:center; }
+.enemy-icon { font-size:64px; }
+
 #log {
-  height:260px;
+  height:240px;
   overflow-y:auto;
   background:#050505;
   border:1px solid #222;
   padding:10px;
   font-size:14px;
 }
+
 #ui {
   display:flex;
   justify-content:space-between;
@@ -45,65 +38,219 @@ body {
   border-top:2px solid #444;
   padding:10px;
 }
+
 .orb {
-  width:120px;
-  height:120px;
-  border-radius:50%;
+  width:120px; height:120px; border-radius:50%;
   border:4px solid #400;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  display:flex; align-items:center; justify-content:center;
   background:radial-gradient(circle at top, #900, #300);
-  font-weight:bold;
+  font-weight:bold; text-align:center;
 }
 .enemy-orb {
   border-color:#003;
   background:radial-gradient(circle at top, #339, #113);
 }
-.buttons button {
-  background:#2a2a2a;
-  color:#e0dcc0;
+
+button {
+  background:#2a2a2a; color:#e0dcc0;
   border:1px solid #555;
-  padding:10px 16px;
-  margin:5px;
-  cursor:pointer;
+  padding:6px 10px; margin:3px; cursor:pointer;
 }
-.buttons button:hover {
-  background:#444;
-}
-.small {
-  font-size:12px;
-  color:#aaa;
-}
+button:hover { background:#444; }
+
+.item { border:1px solid #444; padding:5px; margin:5px 0; }
+.slot { font-weight:bold; color:#c9b37e; }
+.small { font-size:12px; color:#aaa; }
 </style>
 </head>
 <body>
 <div id="game">
 
-  <div id="top">
-    <div id="enemy"></div>
+<div id="top">
+  <div id="enemy"></div>
+</div>
+
+<div id="log"></div>
+
+<div id="ui">
+  <div class="orb" id="playerOrb"></div>
+
+  <div>
+    <button onclick="attack()">Атака</button>
+    <button onclick="defend()">Защита</button>
+    <button onclick="potion()">Зелье</button>
+    <div class="small">рандом — хозяин</div>
   </div>
 
-  <div id="log"></div>
+  <div class="orb enemy-orb" id="enemyOrb"></div>
+</div>
 
-  <div id="ui">
-    <div class="orb" id="playerOrb"></div>
-
-    <div class="buttons">
-      <button onclick="attack()">Атака</button>
-      <button onclick="defend()">Защита</button>
-      <button onclick="potion()">Зелье</button>
-      <div class="small">рандом не щадит</div>
-    </div>
-
-    <div class="orb enemy-orb" id="enemyOrb"></div>
-  </div>
+<div id="inv"></div>
 
 </div>
 
 <script>
-const d = n => Math.floor(Math.random()*n)+1;
-const d20 = () => d(20);
-const roll3d6 = () => d(6)+d(6)+d(6);
+/* --- utils --- */
+const d=n=>Math.floor(Math.random()*n)+1;
+const d20=()=>d(20);
+const roll3d6=()=>d(6)+d(6)+d(6);
+const log=t=>{
+  let l=document.getElementById("log");
+  l.innerHTML+=t+"<br>";
+  l.scrollTop=l.scrollHeight;
+};
 
-func
+/* --- player --- */
+let player = JSON.parse(localStorage.getItem("player")) || {
+  lvl:1, exp:0,
+  str:roll3d6(), dex:roll3d6(), con:roll3d6(),
+  potions:2,
+  gear:{ weapon:null, armor:null, amulet:null },
+  inv:[]
+};
+player.maxHp = player.con*2;
+player.hp = player.hp || player.maxHp;
+
+/* --- items --- */
+function genItem(){
+  const types=[
+    {slot:"weapon", name:"Клинок", stat:"dmg"},
+    {slot:"armor", name:"Броня", stat:"ac"},
+    {slot:"amulet", name:"Амулет", stat:"stat"}
+  ];
+  const t=types[Math.floor(Math.random()*types.length)];
+  const rarity=d(100)<60?"Обычный":d(100)<85?"Странный":"Редкий";
+  const val = rarity==="Обычный"?1:rarity==="Странный"?2:3;
+  return {
+    slot:t.slot,
+    name:`${rarity} ${t.name}`,
+    value:val
+  };
+}
+
+/* --- enemy --- */
+let enemy;
+function genEnemy(){
+  const names=[["Орк","👹"],["Гоблин","👺"],["Рейнджер","🧝"],["Культист","🧙"]];
+  let n=names[Math.floor(Math.random()*names.length)];
+  enemy={
+    name:n[0], icon:n[1],
+    lvl:Math.max(1,player.lvl+d(11)-6),
+    str:roll3d6(), dex:roll3d6(), con:roll3d6()
+  };
+  enemy.maxHp=enemy.con*2;
+  enemy.hp=enemy.maxHp;
+  log(`<b>${enemy.name}</b> (${enemy.lvl} ур.) выходит на арену.`);
+}
+
+/* --- UI --- */
+function totalAC(){
+  return 10 + (player.gear.armor?.value||0);
+}
+function totalDMG(){
+  return (player.gear.weapon?.value||0);
+}
+function update(){
+  player.maxHp = player.con*2;
+  document.getElementById("playerOrb").innerHTML=
+    `HP<br>${player.hp}/${player.maxHp}<br><span class="small">ур. ${player.lvl}</span>`;
+  document.getElementById("enemyOrb").innerHTML=
+    enemy?`HP<br>${enemy.hp}/${enemy.maxHp}`:"";
+  document.getElementById("enemy").innerHTML=
+    enemy?`<div class="enemy-icon">${enemy.icon}</div>
+    <div><b>${enemy.name}</b><br>Ур. ${enemy.lvl}</div>`:"";
+
+  let invHTML=`<b>Экипировка</b><br>`;
+  for(let s in player.gear){
+    invHTML+=`<div class="slot">${s}:</div> ${
+      player.gear[s]?player.gear[s].name+" (+"+player.gear[s].value+")":"—"
+    }<br>`;
+  }
+  invHTML+=`<hr><b>Инвентарь</b>`;
+  player.inv.forEach((it,i)=>{
+    invHTML+=`<div class="item">${it.name} (+${it.value})
+    <button onclick="equip(${i})">Надеть</button></div>`;
+  });
+  document.getElementById("inv").innerHTML=invHTML;
+}
+
+/* --- combat --- */
+function attack(){
+  let roll=d20();
+  if(roll===1){ log("Фейл. Ты тупишь."); enemyTurn(); update(); return; }
+  let atk=roll+Math.floor((player.str-10)/2);
+  let def=10+Math.floor((enemy.dex-10)/2);
+  if(atk>=def){
+    let dmg=d(6)+Math.floor((player.str-10)/2)+totalDMG();
+    enemy.hp-=dmg;
+    log(`Попадание. ${dmg} урона.`);
+  } else log("Промах.");
+  if(enemy.hp<=0){ win(); return; }
+  enemyTurn(); update();
+}
+function defend(){
+  log("Глухая защита.");
+  enemyTurn(true); update();
+}
+function enemyTurn(def=false){
+  let atk=d20()+Math.floor((enemy.str-10)/2);
+  let defv=totalAC()+Math.floor((player.dex-10)/2)+(def?2:0);
+  if(atk>=defv){
+    let dmg=Math.max(1,d(6));
+    player.hp-=dmg;
+    log(`${enemy.name} попадает. ${dmg} урона.`);
+  } else log(`${enemy.name} мажет.`);
+  if(player.hp<=0){
+    log("<b>Ты пал. Билд в помойку.</b>");
+    localStorage.removeItem("player");
+  }
+}
+function potion(){
+  if(player.potions<=0){ log("Зелий нет."); return; }
+  let h=d(8)+6;
+  player.hp=Math.min(player.maxHp,player.hp+h);
+  player.potions--; log(`+${h} HP.`);
+  enemyTurn(); update();
+}
+
+/* --- inventory --- */
+function equip(i){
+  let it=player.inv.splice(i,1)[0];
+  if(player.gear[it.slot]) player.inv.push(player.gear[it.slot]);
+  player.gear[it.slot]=it;
+  log(`Ты надеваешь: ${it.name}.`);
+  save(); update();
+}
+
+/* --- win --- */
+function win(){
+  let xp=enemy.lvl*10;
+  log(`<b>${enemy.name} повержен.</b> +${xp} EXP.`);
+  player.exp+=xp;
+  if(d(100)<60){
+    let it=genItem();
+    player.inv.push(it);
+    log(`Выпал предмет: <b>${it.name}</b>.`);
+  }
+  if(player.exp>=player.lvl*100){
+    player.lvl++;
+    player.str+=d(2); player.dex+=d(2); player.con+=d(2);
+    player.hp=player.maxHp;
+    log("<b>Ап уровня.</b>");
+  }
+  save();
+  setTimeout(()=>{ genEnemy(); update(); },800);
+}
+
+function save(){
+  localStorage.setItem("player",JSON.stringify(player));
+}
+
+/* --- start --- */
+genEnemy();
+update();
+log("Арена ждёт. Камень холодный. Рандом злой.");
+</script>
+</body>
+</html>
+
