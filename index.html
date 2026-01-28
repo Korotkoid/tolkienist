@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Арена Испытаний</title>
+<style>
+body {
+  margin:0;
+  background:#0b0b0b;
+  color:#d6d1b0;
+  font-family: Verdana, monospace;
+}
+#game {
+  max-width:1000px;
+  margin:auto;
+  padding:10px;
+}
+#top {
+  border:1px solid #333;
+  padding:10px;
+  margin-bottom:10px;
+}
+#enemy {
+  display:flex;
+  align-items:center;
+  gap:20px;
+}
+.enemy-icon {
+  font-size:64px;
+}
+#log {
+  height:260px;
+  overflow-y:auto;
+  background:#050505;
+  border:1px solid #222;
+  padding:10px;
+  font-size:14px;
+}
+#ui {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:10px;
+  background:#1a1a1a;
+  border-top:2px solid #444;
+  padding:10px;
+}
+.orb {
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  border:4px solid #400;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(circle at top, #900, #300);
+  font-weight:bold;
+}
+.enemy-orb {
+  border-color:#003;
+  background:radial-gradient(circle at top, #339, #113);
+}
+.buttons button {
+  background:#2a2a2a;
+  color:#e0dcc0;
+  border:1px solid #555;
+  padding:10px 16px;
+  margin:5px;
+  cursor:pointer;
+}
+.buttons button:hover {
+  background:#444;
+}
+.small {
+  font-size:12px;
+  color:#aaa;
+}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <div id="top">
+    <div id="enemy"></div>
+  </div>
+
+  <div id="log"></div>
+
+  <div id="ui">
+    <div class="orb" id="playerOrb"></div>
+
+    <div class="buttons">
+      <button onclick="attack()">Атака</button>
+      <button onclick="defend()">Защита</button>
+      <button onclick="potion()">Зелье</button>
+      <div class="small">рандом не щадит</div>
+    </div>
+
+    <div class="orb enemy-orb" id="enemyOrb"></div>
+  </div>
+
+</div>
+
+<script>
+const d = n => Math.floor(Math.random()*n)+1;
+const d20 = () => d(20);
+const roll3d6 = () => d(6)+d(6)+d(6);
+
+func
